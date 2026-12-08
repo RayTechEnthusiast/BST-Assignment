@@ -1,131 +1,179 @@
+import java.util.ArrayList;
+
 class BST {
     private Node root;
-
-    // Pre: none. Post: creates an empty tree.
-    public BST()
-    {
-         root = null;
+    public BST() {
+        root = null;
     }
-
-    // Pre: root is a valid BST or null. Post: sets the root.
-    public BST(Node root) {
-        this.root = root;
+    public BST(int value) {
+        root = new Node(value);
     }
-
-    // Pre: none. Post: inserts key if it is not already in the tree.
-    void insert(int key){
-        if (root == null) root = new Node(key);
-        else insertHelper(key, root);
+    public void insert(int key) {
+        root = insertRecur(key, root);
     }
-
-    // Pre: r is not null. Post: inserts key into the subtree if absent.
-    private void insertHelper(int key, Node r) {
-        if (r.key > key){
-            if (r.left == null) r.left = new Node(key);
-            else insertHelper(key, r.left);
+    private Node insertRecur(int key, Node node) {
+        if (node == null) {
+            return new Node(key);
         }
-        else if (r.key < key) {
-            if (r.right == null) r.right = new Node(key);
-            else insertHelper(key, r.right);
+        if (key < node.key) {
+            node.left = insertRecur(key, node.left);
         }
+        if (key > node.key) {
+            node.right = insertRecur(key, node.right);  
+        } 
+        return node;
     }
-
-    // Pre: none. Post: returns true if key is in the tree.
-    boolean search(int key){
+    boolean search(int key) {
         return searchHelper(key, root);
     }
-
-    // Pre: r is a subtree or null. Post: returns whether key is in it.
-    private boolean searchHelper(int key, Node r) {
-        if (r == null) return false;
-        boolean ans = false;
-        if (r.key == key) ans = true;
-        else if (r.key > key){
-            if (r.left == null) ans = false;
-            else ans = searchHelper(key, r.left);
-        }
-        else if (r.key < key) {
-            if (r.right == null) return false;
-            else ans = searchHelper(key, r.right);
-        }
-        return ans;
-    }
-
-    // Pre: none. Post: removes and returns key, or returns -1 if absent.
-    int remove(int key){
-        if (search(key)){
-            root = removeHelper(key, root);
-            return key;
-        }
-        return -1;
-    }
-
-    // Pre: r is not null. Post: returns the rightmost node in r.
-    private Node deleteMain(Node r){
-        if (r.right == null) return r;
-        else return deleteMain(r.right);
-    }
-
-    // Pre: r is a subtree or null. Post: returns its root after removal.
-    private Node removeHelper(int key, Node r) {
-        if (r == null) return null;
-        if (r.key > key){
-            r.left = removeHelper(key, r.left);
-        }
-        else if (r.key < key){
-            r.right = removeHelper(key, r.right);
-        }
+    private boolean searchHelper(int key, Node node) {
+        if (node == null) 
+            return false;
+        boolean left = false;
+        boolean right = false;
+        if (node.left != null && key < node.key)
+            left = searchHelper(key, node.left);
+        if (node.right != null && key > node.key)
+            right = searchHelper(key, node.right);
+        if (key == node.key)
+           return true; 
         else {
-            if (r.left == null) return r.right;
-            if (r.right == null) return r.left;
-            Node nDaOne = deleteMain(r.left);
-            r.key = nDaOne.key;
-            r.left = removeHelper(nDaOne.key, r.left);
+          return left || right;
         }
-        return r;
     }
-
-    // Pre: none. Post: returns the tree with each level on a separate line.
+    public void remove(int key) {
+        root = removeHelper(key, root);
+    }
+    private Node removeHelper(int key, Node node) {
+        if (node == null)
+            return null;
+        if (key < node.key && node.left != null)
+            node.left = removeHelper(key, node.left);
+        else if (key > node.key && node.right != null)
+            node.right = removeHelper(key, node.right);
+        else if (key == node.key)
+            if (node.left == null && node.right == null)
+                return null;
+            else if (node.right == null)
+                return node.left;
+            else if (node.left == null)
+                return node.right;
+            else {
+                Node successor = rightSmallest(node.right);
+                node.key = successor.key;
+                node.right = removeHelper(successor.key, node.right);
+            }
+        }
+        return node;
+    }
+    private Node rightSmallest(Node node) {
+        Node smallest;
+        if (node.left != null)
+            smallest = rightSmallest(node.left);
+        else {
+            return node;
+        }
+        return smallest;
+    }
     public String toString(){
-        String ans = "";
-        for (int i = 0; i < height(root); i++){
-            if (i > 0) ans += "\n";
-            ans += level(root, i).trim();
+        ArrayList<ArrayList<Integer>> outcome = new ArrayList<>();
+        toStringHelper(root,0, outcome);
+        String output = "";
+        for (int i = 0; i < outcome.size(); i ++) {
+            for(int j = 0; j < outcome.get(i).size(); j ++) {
+                output += "[" + outcome.get(i).get(j) + "] ";
+            }
         }
-        return ans;
+        return output;
+    }
+    private void toStringHelper(Node n, int depth, ArrayList<ArrayList<Integer>> out) {
+        if (n != null) {
+            if (depth == out.size()) {
+                out.add(new ArrayList<Integer>());
+            }
+            out.get(depth).add(n.key);
+            toStringHelper(n.left, depth+1, out);
+            toStringHelper(n.right, depth+1, out);
+        }        
+    }
+    public static void main(String[] args) {
+        BST test = new BST(10);
+        test.insert(4);
+        test.insert(15);
+        test.insert(18);
+        test.insert(2);
+        test.insert(3);
+        test.insert(7);
+        test.insert(14);
+        test.insert(12);
+        test.insert(12);
+        test.insert(5);
+        test.remove(4);
+        System.out.println(test.toString());
+        test.printTree();
+
+
     }
 
-    // Pre: r is a subtree or null. Post: returns its height in levels.
-    private int height(Node r){
-        if (r == null) return 0;
-        return 1 + Math.max(height(r.left), height(r.right));
+    public boolean isBSTOrNot() {
+        return isBSTOrNot(this.root, Integer.MIN_VALUE, Integer.MAX_VALUE);
     }
 
-    // Pre: i >= 0. Post: returns keys at level i from left to right.
-    private String level(Node r, int i){
-        if (r == null) return "";
-        if (i == 0) return r.key + " ";
-        return level(r.left, i - 1) + level(r.right, i - 1);
+    private boolean isBSTOrNot(Node root, int minValue, int maxValue) {
+        // check for root is not null or not
+        if (root == null) {
+            return true;
+        }
+        // check for current node value with left node value and right node value and recursively check for left sub tree and right sub tree
+        if (root.key >= minValue && root.key <= maxValue && isBSTOrNot(root.left, minValue, root.key) && isBSTOrNot(root.right, root.key, maxValue)) {
+            return true;
+        }
+        return false;
     }
 
-    // Pre: none. Post: tests insertion, search, removal and printing.
-    public static void main (String[] args){
-        BST tree = new BST();
-        tree.insert(100);
-        tree.insert(7);
-        tree.insert(50);
-        tree.insert(70);
-        tree.insert(60);
-        tree.insert(110);
-        tree.insert(100);
-        System.out.println(tree);
-        System.out.println(tree.search(60));
-        System.out.println(tree.search(99));
-        tree.remove(110);
-        tree.remove(7);
-        tree.insert(110);
-        tree.remove(100);
-        System.out.println(tree);
-        System.out.println(tree.remove(99));
+    // please use the following pieces of code to display your tree in a more easy to follow style (Note* you'll need to place the Trunk class in it's own file)
+    public static void showTrunks(Trunk p) {
+        if (p == null) {
+            return;
+        }
+
+        showTrunks(p.prev);
+        System.out.print(p.str);
     }
+
+    public void printTree() {
+        printTree(root, null, false);
+    }
+
+    private void printTree(Node root, Trunk prev, boolean isLeft) {
+        if (root == null) {
+            return;
+        }
+
+        String prev_str = "    ";
+        Trunk trunk = new Trunk(prev, prev_str);
+
+        printTree(root.right, trunk, true);
+
+        if (prev == null) {
+            trunk.str = "———";
+        } else if (isLeft) {
+            trunk.str = ".———";
+            prev_str = "   |";
+        } else {
+            trunk.str = "`———";
+            prev.str = prev_str;
+        }
+
+        showTrunks(trunk);
+        System.out.println(" " + root.key);
+
+        if (prev != null) {
+            prev.str = prev_str;
+        }
+        trunk.str = "   |";
+
+        printTree(root.left, trunk, false);
+    }
+
 }
